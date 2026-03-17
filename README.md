@@ -19,9 +19,9 @@ TopstepX のトレードデータを取得・分析し、パフォーマンス�
 topstepx_analytics/
 ├── main.py                 # エントリーポイント (CLI)
 ├── requirements.txt        # Python 依存パッケージ
-├── .env.example.txt        # 環境変数テンプレート
+├── .env.example            # 環境変数テンプレート
 ├── config/
-│   ├── settings.py         # 設定 (API URL, DB パス)
+│   ├── settings.py         # 設定 (API URL, DB パス, アカウント判定)
 │   └── fees.py             # 銘柄別手数料・ポイント値
 ├── api/
 │   └── client.py           # TopstepX API クライアント
@@ -33,7 +33,11 @@ topstepx_analytics/
 │   └── analytics.py        # パフォーマンス指標算出
 ├── dashboard/
 │   ├── app.py              # Streamlit ダッシュボード
-│   └── components/         # UI コンポーネント
+│   └── components/
+│       ├── theme.py        # 共通テーマ定数・ユーティリティ
+│       ├── metrics.py      # KPI カード描画
+│       ├── charts.py       # Plotly チャート生成
+│       └── calendar_view.py # 月別カレンダー表示
 └── data/                   # DB・エクスポートデータ (自動生成)
 ```
 

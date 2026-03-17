@@ -3,10 +3,8 @@ SQLite Database Schema
 """
 import sqlite3
 from pathlib import Path
-import os
 
-# Get database path from environment or use default
-DATABASE_PATH = os.getenv("DATABASE_PATH", "./data/trades.db")
+from config.settings import DATABASE_PATH
 
 
 SCHEMA = """

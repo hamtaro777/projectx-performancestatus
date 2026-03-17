@@ -1,19 +1,17 @@
 """
 Data Collection Service
 """
-from datetime import datetime, timedelta, timezone
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
 from typing import List, Dict, Any
 import json
-import sys
 import os
-
-# Add parent directory to path for imports
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from api.client import TopstepXClient
 from database.schema import init_database
 from database.repository import TradeRepository
 from config.fees import get_fee_per_round_turn, get_point_value
+from config.settings import is_live_account
 
 
 class DataCollector:
@@ -33,7 +31,7 @@ class DataCollector:
         """Sync account information"""
         accounts = self.client.get_accounts()
         for acc in accounts:
-            is_live = 'TOPX' in acc.get('name', '').upper()
+            is_live = is_live_account(acc)
             self.repo.upsert_account(
                 account_id=acc['id'],
                 name=acc.get('name', ''),
@@ -54,7 +52,7 @@ class DataCollector:
         raw_data = self.client.get_trades(account_id, start_date, end_date)
         roundtrips = self._convert_to_roundtrips(raw_data, account_id) if raw_data else []
 
-        if not roundtrips and 'TOPX' in account_name.upper():
+        if not roundtrips and 'TOPX' in (account_name or '').upper():
             raw_data = self.client.get_order_history(account_id, start_date, end_date)
             if raw_data:
                 roundtrips = self._convert_orders_to_roundtrips(raw_data, account_id)
@@ -74,9 +72,6 @@ class DataCollector:
     
     def _convert_to_roundtrips(self, raw_trades: List[Dict], account_id: int) -> List[Dict]:
         """Convert raw half-turn trades to roundtrip format"""
-        # Group by contract and match entries with exits
-        from collections import defaultdict
-        
         roundtrips = []
         positions = defaultdict(list)  # Track open positions by contract
         
@@ -131,8 +126,6 @@ class DataCollector:
     
     def _convert_orders_to_roundtrips(self, orders: List[Dict], account_id: int) -> List[Dict]:
         """Convert orders to roundtrip format (for LIVE accounts)"""
-        from collections import defaultdict
-
         roundtrips = []
         # Track positions by symbolId (contractId can vary for the same instrument,
         # e.g., "CON.F.US.ENQ.H26" vs "F.US.ENQ"). Each position also stores the
@@ -250,7 +243,6 @@ class DataCollector:
         """Recalculate and update daily statistics"""
         trades = self.repo.get_trades(account_id)
         
-        from collections import defaultdict
         daily = defaultdict(lambda: {
             'total_pnl': 0, 'trade_count': 0,
             'win_count': 0, 'loss_count': 0,
@@ -273,7 +265,6 @@ class DataCollector:
                     daily[trade_date]['gross_loss'] += abs(pnl)
         
         for date_str, stats in daily.items():
-            from datetime import date
             trade_date = date.fromisoformat(date_str)
             self.repo.update_daily_stats(account_id, trade_date, stats)
 

@@ -7,17 +7,13 @@ import pandas as pd
 import json
 from datetime import datetime, date, timedelta
 from pathlib import Path
-import sys
-import os
 
-# Add parent directory to path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+from config.settings import filter_live_accounts
+from config.fees import get_all_fee_settings, set_custom_fee, remove_custom_fee
 from database.schema import init_database
 from database.repository import TradeRepository
 from services.analytics import AnalyticsService
 from services.data_collector import DataCollector
-from config.fees import get_all_fee_settings, set_custom_fee, remove_custom_fee
 from dashboard.components.metrics import (
     render_kpi_row, render_day_analysis, render_stats_row,
     render_duration_row, render_avg_trade_row, render_best_worst_row,
@@ -27,6 +23,7 @@ from dashboard.components.charts import (
     create_duration_chart, create_win_rate_by_duration,
 )
 from dashboard.components.calendar_view import render_monthly_calendar, render_weekly_summary
+from dashboard.components.theme import PAGE_BG, SIDEBAR_BG, CARD_BORDER, GREEN, LABEL_COLOR
 
 # Credentials file path (stored locally alongside the database)
 _BASE_DIR = Path(__file__).parent.parent
@@ -70,65 +67,65 @@ st.set_page_config(
 )
 
 # ── TopStepX Dark Theme CSS ──────────────────────────────────────
-st.markdown("""
+st.markdown(f"""
 <style>
     /* Base background */
-    .stApp { background-color: #0D1117; }
-    section[data-testid="stSidebar"] { background-color: #151920; }
+    .stApp {{ background-color: {PAGE_BG}; }}
+    section[data-testid="stSidebar"] {{ background-color: {SIDEBAR_BG}; }}
 
     /* Streamlit header – make transparent so it doesn't hide tab text */
-    header[data-testid="stHeader"] {
+    header[data-testid="stHeader"] {{
         background-color: transparent !important;
-    }
+    }}
 
     /* Push content below the fixed header */
-    .block-container { padding-top: 3rem; padding-bottom: 1rem; }
+    .block-container {{ padding-top: 3rem; padding-bottom: 1rem; }}
 
     /* Tab styling */
-    .stTabs [data-baseweb="tab-list"] {
+    .stTabs [data-baseweb="tab-list"] {{
         gap: 8px !important;
-        border-bottom: 1px solid #2A2D3E !important;
+        border-bottom: 1px solid {CARD_BORDER} !important;
         background-color: transparent !important;
-    }
-    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"] {
+    }}
+    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"] {{
         background-color: transparent !important;
         font-size: 14px !important;
         padding: 8px 16px !important;
-    }
+    }}
     .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"],
     .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"] div,
     .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"] p,
-    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"] span {
-        color: #8A8D98 !important;
-        -webkit-text-fill-color: #8A8D98 !important;
-    }
+    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"] span {{
+        color: {LABEL_COLOR} !important;
+        -webkit-text-fill-color: {LABEL_COLOR} !important;
+    }}
     .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"],
     .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"] div,
     .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"] p,
-    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"] span {
+    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"] span {{
         color: #FFFFFF !important;
         -webkit-text-fill-color: #FFFFFF !important;
-    }
-    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"] {
-        border-bottom: 2px solid #00C853 !important;
-    }
-    [data-baseweb="tab-highlight"] {
-        background-color: #00C853 !important;
-    }
+    }}
+    .stTabs [data-baseweb="tab-list"] button[data-baseweb="tab"][aria-selected="true"] {{
+        border-bottom: 2px solid {GREEN} !important;
+    }}
+    [data-baseweb="tab-highlight"] {{
+        background-color: {GREEN} !important;
+    }}
 
     /* Card row spacing */
-    [data-testid="stHorizontalBlock"] { gap: 8px !important; }
+    [data-testid="stHorizontalBlock"] {{ gap: 8px !important; }}
 
     /* Labels & text */
-    .stSelectbox label, .stDateInput label { color: #FFFFFF; }
+    .stSelectbox label, .stDateInput label {{ color: #FFFFFF; }}
 
     /* Section dividers */
-    .section-gap { height: 8px; }
+    .section-gap {{ height: 8px; }}
 
     /* Scrollbar */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #0D1117; }
-    ::-webkit-scrollbar-thumb { background: #2A2D3E; border-radius: 3px; }
+    ::-webkit-scrollbar {{ width: 6px; }}
+    ::-webkit-scrollbar-track {{ background: {PAGE_BG}; }}
+    ::-webkit-scrollbar-thumb {{ background: {CARD_BORDER}; border-radius: 3px; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -180,7 +177,7 @@ def render_login_page():
 
                     # Sync accounts & trades on login
                     accounts = collector.sync_accounts()
-                    live_accounts = [a for a in accounts if 'TOPX' in a.get('name', '').upper()]
+                    live_accounts = filter_live_accounts(accounts)
                     for acc in live_accounts:
                         collector.sync_trades(acc['id'], acc.get('name', ''))
                     st.session_state.accounts = live_accounts
@@ -239,7 +236,7 @@ def render_sidebar():
     accounts = repo.get_accounts()
 
     # Filter to only LIVE accounts
-    accounts = [a for a in accounts if 'TOPX' in a.get('name', '').upper()]
+    accounts = filter_live_accounts(accounts)
 
     if accounts:
         account_names = [f"{a['name']} (ID: {a['account_id']})" for a in accounts]
@@ -296,7 +293,7 @@ def sync_data():
             collector = DataCollector(username=username, api_key=api_key)
             if collector.authenticate():
                 accounts = collector.sync_accounts()
-                live_accounts = [a for a in accounts if 'TOPX' in a.get('name', '').upper()]
+                live_accounts = filter_live_accounts(accounts)
                 st.sidebar.success(f"Synced {len(live_accounts)} accounts")
 
                 for acc in live_accounts:

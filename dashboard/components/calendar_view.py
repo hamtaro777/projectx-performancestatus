@@ -3,21 +3,14 @@ Calendar View Component - TopStepX Style
 """
 import streamlit as st
 import calendar
+import pandas as pd
 from datetime import date
 from typing import Dict
 
-# ── Color constants (shared with metrics.py) ─────────────────
-GREEN = "#00C853"
-RED = "#FF5252"
-CARD_BG = "#1A1D2E"
-CARD_BORDER = "#2A2D3E"
-LABEL_COLOR = "#8A8D98"
-
-
-def _format_pnl(value: float) -> str:
-    if value >= 0:
-        return f"${value:,.2f}"
-    return f"-${abs(value):,.2f}"
+from dashboard.components.theme import (
+    GREEN, RED, BLUE, CARD_BG, CARD_BORDER, LABEL_COLOR,
+    format_pnl, render_html,
+)
 
 
 def render_monthly_calendar(year: int, month: int, calendar_data: Dict[int, Dict]):
@@ -32,7 +25,7 @@ def render_monthly_calendar(year: int, month: int, calendar_data: Dict[int, Dict
     st.markdown(f"""
     <div style="text-align: center; margin-bottom: 16px;">
         <span style="color: {pnl_color}; font-size: 18px; font-weight: 700;">
-            Monthly P/L: {_format_pnl(total_pnl)}
+            Monthly P/L: {format_pnl(total_pnl)}
         </span>
     </div>
     """, unsafe_allow_html=True)
@@ -66,21 +59,18 @@ def render_monthly_calendar(year: int, month: int, calendar_data: Dict[int, Dict
                 is_today = (year == today.year and month == today.month and day == today.day)
 
                 # Today indicator
-                today_badge = ""
                 if is_today:
-                    today_badge = f"""
-                    <div style="width: 22px; height: 22px; border-radius: 50%; background: #5B8DEF;
+                    day_label = f"""
+                    <div style="width: 22px; height: 22px; border-radius: 50%; background: {BLUE};
                                 display: inline-flex; align-items: center; justify-content: center;
                                 font-size: 11px; color: #fff; font-weight: 700; margin: 0 auto;">
                         {day}
                     </div>"""
-                    day_label = today_badge
                 else:
                     day_label = f'<div style="font-size: 12px; color: #ccc; text-align: center;">{day}</div>'
 
                 if trades > 0:
                     color = GREEN if pnl >= 0 else RED
-                    # Active day with trades – has colored background tint
                     bg_tint = "rgba(0,200,83,0.08)" if pnl >= 0 else "rgba(255,82,82,0.08)"
                     cols[i].markdown(f"""
                     <div style="
@@ -93,7 +83,7 @@ def render_monthly_calendar(year: int, month: int, calendar_data: Dict[int, Dict
                         box-sizing: border-box;
                     ">
                         {day_label}
-                        <div style="color: {color}; font-weight: 700; font-size: 17px;">{_format_pnl(pnl)}</div>
+                        <div style="color: {color}; font-weight: 700; font-size: 17px;">{format_pnl(pnl)}</div>
                         <div style="font-size: 12px; color: {LABEL_COLOR};">{trades} trades</div>
                     </div>
                     """, unsafe_allow_html=True)
@@ -114,8 +104,6 @@ def render_monthly_calendar(year: int, month: int, calendar_data: Dict[int, Dict
 
 def render_weekly_summary(daily_stats, year: int, month: int):
     """Render weekly P/L summary in TopStepX card style."""
-    import pandas as pd
-
     if daily_stats.empty:
         return
 
@@ -152,7 +140,7 @@ def render_weekly_summary(daily_stats, year: int, month: int):
             margin-bottom: 4px;
         ">
             <span style="color: #fff; font-weight: 600;">Week {i+1}</span>
-            <span style="color: {color}; font-weight: 700; font-size: 16px;">{_format_pnl(pnl)}</span>
+            <span style="color: {color}; font-weight: 700; font-size: 16px;">{format_pnl(pnl)}</span>
             <span style="color: {LABEL_COLOR}; font-size: 12px;">{trades} trades</span>
         </div>
         """, unsafe_allow_html=True)

@@ -3,25 +3,10 @@ Metric Card Components - TopStepX Style
 """
 import streamlit as st
 from services.analytics import format_duration
-
-
-# ── Color constants ──────────────────────────────────────────────
-GREEN = "#00C853"
-RED = "#FF5252"
-CARD_BG = "#1A1D2E"
-CARD_BORDER = "#2A2D3E"
-LABEL_COLOR = "#8A8D98"
-VALUE_COLOR = "#FFFFFF"
-
-
-def _pnl_color(value: float) -> str:
-    return GREEN if value >= 0 else RED
-
-
-def _format_pnl(value: float) -> str:
-    if value >= 0:
-        return f"${value:,.2f}"
-    return f"-${abs(value):,.2f}"
+from dashboard.components.theme import (
+    GREEN, RED, CARD_BG, CARD_BORDER, LABEL_COLOR, VALUE_COLOR,
+    pnl_color, format_pnl, render_html,
+)
 
 
 def _card_html(label: str, body: str, min_h: int = 120) -> str:
@@ -43,11 +28,6 @@ def _small(text: str, color: str = LABEL_COLOR) -> str:
     return f'<div style="color:{color};font-size:11px;margin-top:4px;">{text}</div>'
 
 
-def _render(html: str):
-    """Shorthand for st.markdown with unsafe_allow_html."""
-    st.markdown(html, unsafe_allow_html=True)
-
-
 # ═══════════════════════════════════════════════════════════════
 #  Public renderers
 # ═══════════════════════════════════════════════════════════════
@@ -60,7 +40,7 @@ def render_kpi_row(metrics: dict):
 
     with c1:
         pnl = metrics['total_pnl']
-        _render(_card_html("Total P&L", _big(_format_pnl(pnl), _pnl_color(pnl))))
+        render_html(_card_html("Total P&L", _big(format_pnl(pnl), pnl_color(pnl))))
 
     with c2:
         wr = metrics['win_rate']
@@ -77,7 +57,7 @@ def render_kpi_row(metrics: dict):
             f'<span style="color:{LABEL_COLOR};"> L</span>'
             f'</div></div>'
         )
-        _render(_card_html("Trade Win %", body))
+        render_html(_card_html("Trade Win %", body))
 
     with c3:
         rr = metrics['rr_ratio']
@@ -98,9 +78,9 @@ def render_kpi_row(metrics: dict):
             f'<span style="color:{RED};font-size:20px;font-weight:600;">-${avg_l:,.2f}</span>'
             f'</div></div></div>'
         )
-        _render(_card_html("Avg Win / Avg Loss", body))
+        render_html(_card_html("Avg Win / Avg Loss", body))
 
-    _render('<div style="height:8px;"></div>')
+    render_html('<div style="height:8px;"></div>')
 
     # ── Row 2 ──
     c4, c5, c6 = st.columns(3)
@@ -109,7 +89,7 @@ def render_kpi_row(metrics: dict):
         dwp = metrics.get('day_win_pct', 0)
         active = metrics.get('active_days', 0)
         val_text = f"{dwp:.0f}%" if active > 0 else "No trades"
-        _render(_card_html("Day Win %", _big(val_text)))
+        render_html(_card_html("Day Win %", _big(val_text)))
 
     with c5:
         pf = metrics['profit_factor']
@@ -124,11 +104,11 @@ def render_kpi_row(metrics: dict):
             f'<span style="color:{RED};font-weight:600;">-${gl:,.2f}</span>'
             f'</div></div>'
         )
-        _render(_card_html("Profit Factor", body))
+        render_html(_card_html("Profit Factor", body))
 
     with c6:
         bdp = metrics.get('best_day_pct', 0)
-        _render(_card_html("Best Day % of Total Profit", _big(f"{bdp:.2f}%")))
+        render_html(_card_html("Best Day % of Total Profit", _big(f"{bdp:.2f}%")))
 
 
 def render_day_analysis(metrics: dict, day_stats: dict):
@@ -151,47 +131,47 @@ def render_day_analysis(metrics: dict, day_stats: dict):
             + f'<div style="color:{LABEL_COLOR};font-size:11px;margin-top:6px;line-height:1.6;">'
             f'{ad} active days | {tt} total trades | {apd:.2f} avg/day</div>'
         )
-        _render(_card_html("Most Active Day", body))
+        render_html(_card_html("Most Active Day", body))
 
     with c2:
         pnl = most_profitable[1]['total_pnl']
         body = (
             f'<div style="display:flex;justify-content:space-between;align-items:center;">'
             + _big(most_profitable[0])
-            + f'<span style="color:{_pnl_color(pnl)};font-size:20px;font-weight:700;">{_format_pnl(pnl)}</span>'
+            + f'<span style="color:{pnl_color(pnl)};font-size:20px;font-weight:700;">{format_pnl(pnl)}</span>'
             f'</div>'
         )
-        _render(_card_html("Most Profitable Day", body))
+        render_html(_card_html("Most Profitable Day", body))
 
     with c3:
         pnl = least_profitable[1]['total_pnl']
         body = (
             f'<div style="display:flex;justify-content:space-between;align-items:center;">'
             + _big(least_profitable[0])
-            + f'<span style="color:{_pnl_color(pnl)};font-size:20px;font-weight:700;">{_format_pnl(pnl)}</span>'
+            + f'<span style="color:{pnl_color(pnl)};font-size:20px;font-weight:700;">{format_pnl(pnl)}</span>'
             f'</div>'
         )
-        _render(_card_html("Least Profitable Day", body))
+        render_html(_card_html("Least Profitable Day", body))
 
 
 def render_stats_row(metrics: dict):
     """Render Total Trades / Total Lots / Avg Duration row."""
     c1, c2, c3 = st.columns(3)
     with c1:
-        _render(_card_html("Total Number of Trades", _big(str(metrics['total_trades']))))
+        render_html(_card_html("Total Number of Trades", _big(str(metrics['total_trades']))))
     with c2:
-        _render(_card_html("Total Number of Lots Traded", _big(str(metrics.get('total_lots', 0)))))
+        render_html(_card_html("Total Number of Lots Traded", _big(str(metrics.get('total_lots', 0)))))
     with c3:
-        _render(_card_html("Average Trade Duration", _big(format_duration(metrics['avg_duration_seconds']))))
+        render_html(_card_html("Average Trade Duration", _big(format_duration(metrics['avg_duration_seconds']))))
 
 
 def render_duration_row(metrics: dict):
     """Render Avg Win Duration / Avg Loss Duration row."""
     c1, c2 = st.columns(2)
     with c1:
-        _render(_card_html("Average Win Duration", _big(format_duration(metrics['avg_win_duration']))))
+        render_html(_card_html("Average Win Duration", _big(format_duration(metrics['avg_win_duration']))))
     with c2:
-        _render(_card_html("Average Loss Duration", _big(format_duration(metrics['avg_loss_duration']))))
+        render_html(_card_html("Average Loss Duration", _big(format_duration(metrics['avg_loss_duration']))))
 
 
 def render_avg_trade_row(metrics: dict):
@@ -199,10 +179,10 @@ def render_avg_trade_row(metrics: dict):
     c1, c2, c3 = st.columns(3)
 
     with c1:
-        _render(_card_html("Avg Winning Trade", _big(f"${metrics['avg_win']:,.2f}", GREEN)))
+        render_html(_card_html("Avg Winning Trade", _big(f"${metrics['avg_win']:,.2f}", GREEN)))
 
     with c2:
-        _render(_card_html("Avg Losing Trade", _big(f"-${metrics['avg_loss']:,.2f}", RED)))
+        render_html(_card_html("Avg Losing Trade", _big(f"-${metrics['avg_loss']:,.2f}", RED)))
 
     with c3:
         lp = metrics['long_pct']
@@ -219,7 +199,7 @@ def render_avg_trade_row(metrics: dict):
             f'<span style="color:{LABEL_COLOR};"> Short</span>'
             f'</div>'
         )
-        _render(_card_html("Trade Direction %", body))
+        render_html(_card_html("Trade Direction %", body))
 
 
 def render_best_worst_row(metrics: dict):
@@ -238,13 +218,13 @@ def render_best_worst_row(metrics: dict):
         detail = f"{side} {qty} /{sym} @ {entry_p} → {exit_p}" if sym else ""
         body = (
             f'<div style="display:flex;justify-content:space-between;align-items:flex-start;">'
-            + _big(_format_pnl(pnl), GREEN, "26px")
+            + _big(format_pnl(pnl), GREEN, "26px")
             + f'<div style="color:{LABEL_COLOR};font-size:10px;text-align:right;line-height:1.5;">'
             f'{detail}</div></div>'
         )
         if dt:
             body += f'<div style="color:{LABEL_COLOR};font-size:10px;margin-top:4px;">{dt}</div>'
-        _render(_card_html("Best Trade", body))
+        render_html(_card_html("Best Trade", body))
 
     with c2:
         pnl = metrics['worst_trade_pnl']
@@ -257,15 +237,10 @@ def render_best_worst_row(metrics: dict):
         detail = f"{side} {qty} /{sym} @ {entry_p} → {exit_p}" if sym else ""
         body = (
             f'<div style="display:flex;justify-content:space-between;align-items:flex-start;">'
-            + _big(_format_pnl(pnl), RED, "26px")
+            + _big(format_pnl(pnl), RED, "26px")
             + f'<div style="color:{LABEL_COLOR};font-size:10px;text-align:right;line-height:1.5;">'
             f'{detail}</div></div>'
         )
         if dt:
             body += f'<div style="color:{LABEL_COLOR};font-size:10px;margin-top:4px;">{dt}</div>'
-        _render(_card_html("Worst Trade", body))
-
-
-def render_trade_stats(metrics: dict):
-    """Legacy compat."""
-    pass
+        render_html(_card_html("Worst Trade", body))

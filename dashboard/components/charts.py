@@ -5,14 +5,9 @@ import plotly.graph_objects as go
 import pandas as pd
 from typing import Dict
 
-# ── Shared theme constants ────────────────────────────────────
-CARD_BG = "#1A1D2E"
-PAGE_BG = "#0D1117"
-GRID_COLOR = "#1E2235"
-LABEL_COLOR = "#8A8D98"
-GREEN = "#00C853"
-RED = "#FF5252"
-BLUE = "#5B8DEF"
+from dashboard.components.theme import (
+    CARD_BG, GRID_COLOR, LABEL_COLOR, GREEN, RED,
+)
 
 _COMMON_LAYOUT = dict(
     template="plotly_dark",

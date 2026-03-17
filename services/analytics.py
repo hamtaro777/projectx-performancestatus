@@ -3,8 +3,8 @@ Analytics Service - Calculate performance metrics matching TopstepX dashboard
 """
 import pandas as pd
 import numpy as np
-from datetime import datetime, timedelta, date
-from typing import Dict, List, Any, Optional
+from datetime import date, datetime, timedelta
+from typing import Dict, List, Any
 from collections import defaultdict
 
 
@@ -239,9 +239,8 @@ class AnalyticsService:
         
         calendar_data = {}
         for day in range(1, 32):
-            from datetime import date as date_class
             try:
-                target_date = date_class(year, month, day)
+                target_date = date(year, month, day)
             except ValueError:
                 continue
             

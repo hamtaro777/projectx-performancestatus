@@ -5,9 +5,7 @@ import argparse
 import sys
 import os
 
-# Add current directory to path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
+from config.settings import filter_live_accounts
 from database.schema import init_database
 from services.data_collector import DataCollector
 
@@ -33,8 +31,7 @@ def main():
 
         accounts = collector.sync_accounts()
 
-        # Filter to only LIVE accounts (TOPX in name)
-        live_accounts = [a for a in accounts if 'TOPX' in a.get('name', '').upper()]
+        live_accounts = filter_live_accounts(accounts)
         print(f"Found {len(live_accounts)} LIVE accounts (out of {len(accounts)} total)")
 
         for acc in live_accounts:
